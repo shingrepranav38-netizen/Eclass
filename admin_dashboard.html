@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - E-Voting System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>🗳️ Admin Dashboard</h1>
+            <div style="display: flex; gap: 12px;">
+                <a href="{{ url_for('admin_results') }}" class="btn btn-primary">View Results</a>
+                <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h2 style="color: white; font-size: 2em; margin-bottom: 10px;">Administration Dashboard</h2>
+            <p style="color: rgba(255, 255, 255, 0.9); font-size: 1.1em;">Monitor and manage your elections</p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="grid grid-3" style="margin-bottom: 40px;">
+            <div class="stat-card">
+                <div style="font-size: 2em; margin-bottom: 10px;">👥</div>
+                <div class="stat-number">{{ total_students }}</div>
+                <div class="stat-label">Total Students</div>
+            </div>
+
+            <div class="stat-card">
+                <div style="font-size: 2em; margin-bottom: 10px;">✓</div>
+                <div class="stat-number">{{ total_voted }}</div>
+                <div class="stat-label">Votes Cast</div>
+                <div style="color: #999; font-size: 0.85em; margin-top: 8px;">
+                    {{ ((total_voted / total_students * 100)|int if total_students > 0 else 0) }}% participation
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div style="font-size: 2em; margin-bottom: 10px;">🎯</div>
+                <div class="stat-number">{{ total_candidates }}</div>
+                <div class="stat-label">Total Candidates</div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Quick Actions</h2>
+            </div>
+
+            <div class="grid grid-2">
+                <button class="btn btn-primary" onclick="showAddStudentModal()" style="padding: 15px; cursor: pointer;">
+                    + Add Student
+                </button>
+                <button class="btn btn-primary" onclick="showAddCandidateModal()" style="padding: 15px; cursor: pointer;">
+                    + Add Candidate
+                </button>
+                <button class="btn btn-primary" onclick="showAddPositionModal()" style="padding: 15px; cursor: pointer;">
+                    + Add Position
+                </button>
+                <a href="{{ url_for('admin_results') }}" class="btn btn-primary" style="padding: 15px; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                    📊 View Results
+                </a>
+            </div>
+        </div>
+
+        <!-- Top Candidates -->
+        <div class="card">
+            <div class="card-header">
+                <h2>Top Candidates (by votes)</h2>
+            </div>
+
+            {% if candidates %}
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Position</th>
+                            <th>Votes</th>
+                            <th>Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for candidate in candidates[:10] %}
+                        <tr>
+                            <td><strong>{{ candidate.name }}</strong></td>
+                            <td>{{ candidate.position }}</td>
+                            <td style="text-align: center; font-weight: 700; color: var(--primary);">{{ candidate.votes }}</td>
+                            <td style="min-width: 200px;">
+                                {% set max_votes = candidates[0].votes if candidates and candidates[0].votes > 0 else 1 %}
+ <div class="progress-bar" style="width: {{ (candidate.votes / max_votes * 100)|int if max_votes > 0 else 0 }}%;"></div>
+                                    <div class="progress-bar" style="width: {{ (candidate.votes / max_votes * 100)|int }}%;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 40px; color: #999;">
+                No candidates added yet
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Student Modal -->
+    <div id="addStudentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Add New Student</div>
+            <form id="addStudentForm">
+                <div class="form-group">
+                    <label>Roll Number</label>
+                    <input type="text" id="studentRollNo" placeholder="Enter roll number" required>
+                </div>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="studentName" placeholder="Enter student name" required>
+                </div>
+                <div class="form-group">
+                    <label>Class/Section</label>
+                    <input type="text" id="studentClass" placeholder="Enter class/section" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="studentPassword" placeholder="Enter password" required>
+                </div>
+                <div id="studentError" class="error-message"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddStudentModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Candidate Modal -->
+    <div id="addCandidateModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Add New Candidate</div>
+            <form id="addCandidateForm">
+                <div class="form-group">
+                    <label>Candidate Name</label>
+                    <input type="text" id="candidateName" placeholder="Enter candidate name" required>
+                </div>
+                <div class="form-group">
+                    <label>Position</label>
+                    <input type="text" id="candidatePosition" placeholder="e.g., Class President" required>
+                </div>
+                <div class="form-group">
+                    <label>Class/Section</label>
+                    <input type="text" id="candidateClass" placeholder="Enter class/section" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="candidateDescription" placeholder="Brief description (optional)" rows="3"></textarea>
+                </div>
+                <div id="candidateError" class="error-message"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddCandidateModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Position Modal -->
+    <div id="addPositionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Add New Position</div>
+            <form id="addPositionForm">
+                <div class="form-group">
+                    <label>Position Name</label>
+                    <input type="text" id="positionName" placeholder="e.g., Class President" required>
+                </div>
+                <div class="form-group">
+                    <label>Class/Section</label>
+                    <input type="text" id="positionClass" placeholder="Enter class/section" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="positionDescription" placeholder="Position description (optional)" rows="3"></textarea>
+                </div>
+                <div id="positionError" class="error-message"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddPositionModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Position</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Modal functions
+        function showAddStudentModal() {
+            document.getElementById('addStudentModal').classList.add('show');
+        }
+
+        function closeAddStudentModal() {
+            document.getElementById('addStudentModal').classList.remove('show');
+            document.getElementById('addStudentForm').reset();
+        }
+
+        function showAddCandidateModal() {
+            document.getElementById('addCandidateModal').classList.add('show');
+        }
+
+        function closeAddCandidateModal() {
+            document.getElementById('addCandidateModal').classList.remove('show');
+            document.getElementById('addCandidateForm').reset();
+        }
+
+        function showAddPositionModal() {
+            document.getElementById('addPositionModal').classList.add('show');
+        }
+
+        function closeAddPositionModal() {
+            document.getElementById('addPositionModal').classList.remove('show');
+            document.getElementById('addPositionForm').reset();
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', (e) => {
+            const studentModal = document.getElementById('addStudentModal');
+            const candidateModal = document.getElementById('addCandidateModal');
+            const positionModal = document.getElementById('addPositionModal');
+
+            if (e.target === studentModal) studentModal.classList.remove('show');
+            if (e.target === candidateModal) candidateModal.classList.remove('show');
+            if (e.target === positionModal) positionModal.classList.remove('show');
+        });
+
+        // Add Student Form
+        document.getElementById('addStudentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                roll_no: document.getElementById('studentRollNo').value,
+                name: document.getElementById('studentName').value,
+                class_section: document.getElementById('studentClass').value,
+                password: document.getElementById('studentPassword').value
+            };
+
+            try {
+                const response = await fetch('/admin/add-student', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    closeAddStudentModal();
+                    alert('Student added successfully! Refreshing...');
+                    location.reload();
+                } else {
+                    document.getElementById('studentError').textContent = result.message;
+                    document.getElementById('studentError').classList.add('show');
+                }
+            } catch (error) {
+                document.getElementById('studentError').textContent = 'Error adding student';
+                document.getElementById('studentError').classList.add('show');
+            }
+        });
+
+        // Add Candidate Form
+        document.getElementById('addCandidateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById('candidateName').value,
+                position: document.getElementById('candidatePosition').value,
+                class_section: document.getElementById('candidateClass').value,
+                description: document.getElementById('candidateDescription').value
+            };
+
+            try {
+                const response = await fetch('/admin/add-candidate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    closeAddCandidateModal();
+                    alert('Candidate added successfully! Refreshing...');
+                    location.reload();
+                } else {
+                    document.getElementById('candidateError').textContent = result.message;
+                    document.getElementById('candidateError').classList.add('show');
+                }
+            } catch (error) {
+                document.getElementById('candidateError').textContent = 'Error adding candidate';
+                document.getElementById('candidateError').classList.add('show');
+            }
+        });
+
+        // Add Position Form
+        document.getElementById('addPositionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById('positionName').value,
+                class_section: document.getElementById('positionClass').value,
+                description: document.getElementById('positionDescription').value
+            };
+
+            try {
+                const response = await fetch('/admin/add-position', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    closeAddPositionModal();
+                    alert('Position added successfully! Refreshing...');
+                    location.reload();
+                } else {
+                    document.getElementById('positionError').textContent = result.message;
+                    document.getElementById('positionError').classList.add('show');
+                }
+            } catch (error) {
+                document.getElementById('positionError').textContent = 'Error adding position';
+                document.getElementById('positionError').classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>

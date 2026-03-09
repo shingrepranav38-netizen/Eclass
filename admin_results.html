@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results - Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>🗳️ Election Results</h1>
+            <div style="display: flex; gap: 12px;">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+                <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h2 style="color: white; font-size: 2em; margin-bottom: 10px;">Detailed Results</h2>
+            <p style="color: rgba(255, 255, 255, 0.9); font-size: 1.1em;">Complete voting results by position</p>
+        </div>
+
+        {% for position, candidates in results.items() %}
+        <div class="card">
+            <div class="card-header">
+                <h2>{{ position }}</h2>
+            </div>
+
+            {% if candidates %}
+                {% set total_votes = candidates|map(attribute='votes')|sum %}
+                
+                {% if total_votes > 0 %}
+                    <div style="margin-bottom: 20px;">
+                        {% for candidate in candidates %}
+                        <div style="margin-bottom: 25px; padding: 20px; background: var(--light); border-radius: 8px; {% if loop.first and candidate.votes > 0 %}border: 2px solid var(--success);{% endif %}">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <div>
+                                    <div style="font-weight: 700; color: var(--dark); font-size: 1.1em;">
+                                        {{ candidate.name }}
+                                        {% if loop.first and candidate.votes > 0 %}
+                                        <span style="margin-left: 10px; color: var(--success);">🏆 LEADING</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="color: var(--primary); font-weight: 700; font-size: 1.3em;">{{ candidate.votes }}</div>
+                                    <div style="color: #999; font-size: 0.85em;">votes</div>
+                                </div>
+                            </div>
+
+                            <div class="progress-container">
+                                {% set percentage = (candidate.votes / total_votes * 100)|int %}
+                                <div class="progress-bar" style="width: {{ percentage }}%;">
+                                    {{ percentage }}%
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 8px; color: #999; font-size: 0.85em;">
+                                {{ percentage }}% of {{ total_votes }} votes
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 25px;">
+                        <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="color: var(--primary); font-weight: 600;">Total Votes</div>
+                            <div style="font-size: 1.8em; color: var(--dark); font-weight: 700;">{{ total_votes }}</div>
+                        </div>
+                        <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="color: var(--primary); font-weight: 600;">Candidates</div>
+                            <div style="font-size: 1.8em; color: var(--dark); font-weight: 700;">{{ candidates|length }}</div>
+                        </div>
+                        <div style="background: #f0f4ff; padding: 15px; border-radius: 8px; text-align: center;">
+                            <div style="color: var(--primary); font-weight: 600;">Winner</div>
+                            <div style="font-size: 1.1em; color: var(--dark); font-weight: 700;">{{ candidates[0].name }}</div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 40px; color: #999;">
+                        <p>No votes recorded yet for this position.</p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div style="text-align: center; padding: 40px; color: #999;">
+                    <p>No candidates for this position.</p>
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh results every 10 seconds
+        setInterval(() => {
+            location.reload();
+        }, 10000);
+    </script>
+</body>
+</html>

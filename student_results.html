@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results - E-Voting System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>🗳️ E-Vote Results</h1>
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <a href="{{ url_for('student_voting') }}" class="btn btn-primary">Back to Voting</a>
+                <a href="{{ url_for('student_logout') }}" class="btn btn-secondary">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h2 style="color: white; font-size: 2em; margin-bottom: 10px;">Election Results</h2>
+            <p style="color: rgba(255, 255, 255, 0.9); font-size: 1.1em;">Live voting results</p>
+        </div>
+
+        {% for position_name, candidates in results.items() %}
+        <div class="card">
+            <div class="card-header">
+                <h2>{{ position_name }}</h2>
+            </div>
+
+            {% if candidates %}
+                {% set total_votes = candidates|map(attribute='votes')|sum %}
+                
+                {% if total_votes > 0 %}
+                    <div style="margin-bottom: 20px;">
+                        {% for candidate in candidates %}
+                        <div style="margin-bottom: 25px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center;">
+                                <div style="font-weight: 600; color: var(--dark);">{{ candidate.name }}</div>
+                                <div style="color: var(--primary); font-weight: 700; font-size: 1.2em;">{{ candidate.votes }} votes</div>
+                            </div>
+
+                            {% set percentage = (candidate.votes / total_votes * 100)|int %}
+                            <div class="progress-container">
+                                <div class="progress-bar" style="width: {{ percentage }}%;">
+                                    {{ percentage }}%
+                                </div>
+                            </div>
+
+                            {% if loop.first and candidate.votes > 0 %}
+                            <div style="color: var(--success); font-size: 0.9em; margin-top: 5px;">
+                                🏆 Leading
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div style="background: #e3f2fd; border-left: 4px solid var(--primary); padding: 15px; border-radius: 8px; color: var(--primary); font-size: 0.9em; text-align: center;">
+                        Total Votes: <strong>{{ total_votes }}</strong> | Last Updated: <strong>Now</strong>
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 40px; color: #999;">
+                        <p>No votes recorded yet for this position.</p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div style="text-align: center; padding: 40px; color: #999;">
+                    <p>No candidates for this position.</p>
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="{{ url_for('student_voting') }}" class="btn btn-primary">Back to Voting</a>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh results every 5 seconds
+        setInterval(() => {
+            location.reload();
+        }, 5000);
+    </script>
+</body>
+</html>

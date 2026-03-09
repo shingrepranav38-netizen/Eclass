@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voting - E-Voting System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>🗳️ E-Vote</h1>
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <span style="color: #666;">Welcome, <strong>{{ session.name }}</strong></span>
+                <a href="{{ url_for('student_logout') }}" class="btn btn-secondary">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if has_voted %}
+        <div class="card">
+            <div style="text-align: center; padding: 40px;">
+                <div style="font-size: 2em; margin-bottom: 20px;">✓</div>
+                <h2 style="color: var(--success); margin-bottom: 10px;">Vote Submitted!</h2>
+                <p style="color: #666; margin-bottom: 30px;">Your vote has been recorded successfully.</p>
+                <a href="{{ url_for('student_results') }}" class="btn btn-primary">View Results</a>
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align: center; margin-bottom: 40px;">
+            <h2 style="color: white; font-size: 2em; margin-bottom: 10px;">Cast Your Vote</h2>
+            <p style="color: rgba(255, 255, 255, 0.9); font-size: 1.1em;">Select your preferred candidates</p>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+        <div id="successMessage" class="success-message"></div>
+
+        <form id="votingForm">
+            {% for position in positions %}
+            <div class="card">
+                <div class="card-header">
+                    <h2>{{ position.name }}</h2>
+                </div>
+
+                <div class="grid grid-3">
+                    {% for candidate in candidates_dict[position.name] %}
+                    <label class="candidate-card">
+                        <input type="radio" name="{{ position.name }}" value="{{ candidate.id }}" required>
+                        <div class="card-content">
+                            <div style="font-size: 2em; margin-bottom: 15px;">👤</div>
+                            <div class="candidate-name">{{ candidate.name }}</div>
+                            <div class="candidate-description">{{ candidate.description or 'Candidate' }}</div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="card">
+                <div style="background: #f0f4ff; border-left: 4px solid var(--primary); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <p style="color: var(--dark); margin-bottom: 8px;">
+                        <strong>⚠️ Important:</strong> Once you submit your vote, it cannot be changed.
+                    </p>
+                    <p style="color: #666; margin: 0;">
+                        Please review your selections carefully before submitting.
+                    </p>
+                </div>
+
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 15px; font-size: 1.1em;">
+                    Submit Vote
+                </button>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+
+    <script>
+        document.getElementById('votingForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const votes = {};
+            const radios = document.querySelectorAll('input[type="radio"]:checked');
+
+            if (radios.length === 0) {
+                document.getElementById('errorMessage').textContent = 'Please select at least one candidate';
+                document.getElementById('errorMessage').classList.add('show');
+                return;
+            }
+
+            radios.forEach(radio => {
+                votes[radio.name] = radio.value;
+            });
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('errorMessage').classList.remove('show');
+
+            try {
+                const response = await fetch('/api/vote', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ votes: votes })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('successMessage').textContent = data.message;
+                    document.getElementById('successMessage').classList.add('show');
+                    setTimeout(() => {
+                        window.location.href = '/student/voting';
+                    }, 1500);
+                } else {
+                    document.getElementById('errorMessage').textContent = data.message;
+                    document.getElementById('errorMessage').classList.add('show');
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'An error occurred. Please try again.';
+                document.getElementById('errorMessage').classList.add('show');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
